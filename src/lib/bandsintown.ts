@@ -239,6 +239,47 @@ const toLiveShow = (event: BandsintownEvent): LiveShow | null => {
   }
 }
 
+/* ---------- manual dates ---------- */
+
+/*
+  Dates not yet (or not ever) in Bandsintown — e.g. a newly announced Tixr
+  on-sale. Merged into `getLiveShows` below and deduplicated against the
+  Bandsintown feed by date + city so adding it there later won't double-render.
+*/
+const manualShows: LiveShow[] = [
+  {
+    id: "tixr-216792",
+    date: "Jan 30",
+    city: "Guelph, ON",
+    venue: "Sonic Hall",
+    href: "https://www.tixr.com/preview/event/216792",
+    datetime: "2027-01-30",
+    endsAt: null,
+    address: {
+      city: "Guelph",
+      region: "ON",
+      country: "CA",
+    },
+    soldOut: false,
+    onSaleDatetime: null,
+  },
+]
+
+const mergeShows = (bandsintownShows: LiveShow[]): LiveShow[] => {
+  const seen = new Set(
+    bandsintownShows.map(
+      (show) => `${show.date.toLowerCase()}|${show.city.toLowerCase()}`,
+    ),
+  )
+  const extra = manualShows.filter(
+    (show) =>
+      !seen.has(`${show.date.toLowerCase()}|${show.city.toLowerCase()}`),
+  )
+  return [...bandsintownShows, ...extra].sort((a, b) =>
+    (a.datetime ?? "").localeCompare(b.datetime ?? ""),
+  )
+}
+
 /* ---------- the fetch ---------- */
 
 /*
@@ -248,24 +289,17 @@ const toLiveShow = (event: BandsintownEvent): LiveShow | null => {
 const numericArtistId = bandsintownArtistId.split("-")[0]
 
 /**
- * Upcoming shows for the artist, in the order Bandsintown returns them.
+ * Upcoming shows for the artist, in chronological order.
  *
- * Never throws. There is deliberately no invented-data fallback: on any
- * failure this returns an empty list and the pages render their "no dates
- * announced" state. Showing fabricated dates would be worse than showing
- * none — fans would plan around shows that do not exist, and the Event
- * structured data would contradict the visible page.
- *
- * In practice an outage rarely reaches a visitor anyway: these routes are
- * statically rendered, so a failed background revalidation leaves the last
- * good build in place rather than replacing it with the empty state.
+ * Never throws. On a Bandsintown failure this still returns any `manualShows`
+ * configured above rather than hiding confirmed dates.
  */
 export const getLiveShows = cache(async (): Promise<LiveShows> => {
   const appId = process.env.BANDSINTOWN_APP_ID
 
   if (!appId) {
     console.error("Bandsintown: BANDSINTOWN_APP_ID is not set")
-    return { shows: [] }
+    return { shows: mergeShows([]) }
   }
 
   const url =
@@ -284,24 +318,24 @@ export const getLiveShows = cache(async (): Promise<LiveShows> => {
       console.error(
         `Bandsintown: ${response.status} ${response.statusText}`,
       )
-      return { shows: [] }
+      return { shows: mergeShows([]) }
     }
 
     // A 200 for an unknown artist returns an error object, not an array.
     const payload: unknown = await response.json()
     if (!Array.isArray(payload)) {
       console.error("Bandsintown: unexpected payload shape", payload)
-      return { shows: [] }
+      return { shows: mergeShows([]) }
     }
 
     const shows = (payload as BandsintownEvent[])
       .map(toLiveShow)
       .filter((show): show is LiveShow => show !== null)
 
-    return { shows }
+    return { shows: mergeShows(shows) }
   } catch (error) {
     console.error("Bandsintown: request failed", error)
-    return { shows: [] }
+    return { shows: mergeShows([]) }
   }
 })
 

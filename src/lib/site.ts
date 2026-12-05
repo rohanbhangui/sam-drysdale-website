@@ -235,3 +235,33 @@ export const socials: NavItem[] = [
   { label: "Spotify", href: links.spotify },
   { label: "Apple Music", href: links.appleMusic },
 ]
+
+/** Default UTM attribution attached to outbound links from the site. */
+export const siteUtm = {
+  utm_source: "samdrysdalemusic.com",
+  utm_medium: "website",
+} as const
+
+/**
+ * Appends `siteUtm` (or custom params) to HTTP(S) URLs without overwriting
+ * any UTM parameter already present on the link.
+ */
+export const withUtm = (
+  href: string,
+  params: Record<string, string> = siteUtm,
+): string => {
+  if (!href.startsWith("http://") && !href.startsWith("https://")) {
+    return href
+  }
+  try {
+    const url = new URL(href)
+    for (const [key, value] of Object.entries(params)) {
+      if (!url.searchParams.has(key)) {
+        url.searchParams.set(key, value)
+      }
+    }
+    return url.toString()
+  } catch {
+    return href
+  }
+}
