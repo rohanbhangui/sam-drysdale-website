@@ -146,17 +146,21 @@ export const EventsJsonLd = ({ shows }: { shows: LiveShow[] }) => {
                   addressLocality: show.city,
                 },
           },
-          url: show.href,
-          offers: {
-            "@type": "Offer",
-            url: show.href,
-            availability: show.soldOut
-              ? "https://schema.org/SoldOut"
-              : "https://schema.org/InStock",
-            ...(show.onSaleDatetime
-              ? { validFrom: show.onSaleDatetime }
-              : {}),
-          },
+          ...(show.href
+            ? {
+                url: show.href,
+                offers: {
+                  "@type": "Offer",
+                  url: show.href,
+                  availability: show.soldOut
+                    ? "https://schema.org/SoldOut"
+                    : "https://schema.org/InStock",
+                  ...(show.onSaleDatetime
+                    ? { validFrom: show.onSaleDatetime }
+                    : {}),
+                },
+              }
+            : {}),
         })),
       }}
     />

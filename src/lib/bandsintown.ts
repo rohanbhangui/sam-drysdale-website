@@ -122,7 +122,8 @@ export type LiveShow = {
   /** Display string, e.g. "Toronto, ON". */
   city: string
   venue: string
-  href: string
+  /** Ticket link. `null` renders the row as a disabled "Coming soon". */
+  href: string | null
   /** Local venue time, no offset — exactly as Bandsintown sends it. */
   datetime: string | null
   endsAt: string | null
@@ -252,7 +253,8 @@ const manualShows: LiveShow[] = [
     date: "Jan 30",
     city: "Guelph, ON",
     venue: "Sonic Hall",
-    href: "https://www.tixr.com/preview/event/216792",
+    // Tixr preview link is broken until on-sale — show "Coming soon" until then.
+    href: null,
     datetime: "2027-01-30",
     endsAt: null,
     address: {
