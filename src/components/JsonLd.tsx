@@ -107,6 +107,31 @@ export const AlbumJsonLd = () => (
   So the placeholder list emits nothing: `LivePage` passes `shows` only when
   the data is real, and a real-but-empty schedule renders no graph either.
 */
+/*
+  Offer currency from the venue country. Bandsintown sends country as a full
+  name ("Canada"); manual shows use ISO codes ("CA"). Unknown → omit rather
+  than guess. There is no price in the feed, so `price` stays absent.
+*/
+const CURRENCY_BY_COUNTRY: Record<string, string> = {
+  ca: "CAD",
+  canada: "CAD",
+  us: "USD",
+  "united states": "USD",
+  gb: "GBP",
+  uk: "GBP",
+  "united kingdom": "GBP",
+}
+
+const currencyFor = (show: LiveShow) =>
+  CURRENCY_BY_COUNTRY[show.address?.country?.trim().toLowerCase() ?? ""]
+
+/*
+  No end time from the source → end on the same calendar day. A date-only
+  endDate claims nothing about the hour, so it's not a fabricated time.
+*/
+const endDateFor = (show: LiveShow) =>
+  show.endsAt ?? show.datetime?.slice(0, 10) ?? null
+
 export const EventsJsonLd = ({ shows }: { shows: LiveShow[] }) => {
   if (shows.length === 0) return null
 
@@ -121,7 +146,8 @@ export const EventsJsonLd = ({ shows }: { shows: LiveShow[] }) => {
           /* Bandsintown datetimes are venue wall-clock with no offset, which
              is exactly what schema.org wants for a local event time. */
           startDate: show.datetime,
-          ...(show.endsAt ? { endDate: show.endsAt } : {}),
+          ...(endDateFor(show) ? { endDate: endDateFor(show) } : {}),
+          image: `${siteUrl}/assets/og-bg.jpg`,
           eventStatus: "https://schema.org/EventScheduled",
           eventAttendanceMode:
             "https://schema.org/OfflineEventAttendanceMode",
@@ -152,6 +178,9 @@ export const EventsJsonLd = ({ shows }: { shows: LiveShow[] }) => {
                 offers: {
                   "@type": "Offer",
                   url: show.href,
+                  ...(currencyFor(show)
+                    ? { priceCurrency: currencyFor(show) }
+                    : {}),
                   availability: show.soldOut
                     ? "https://schema.org/SoldOut"
                     : "https://schema.org/InStock",
