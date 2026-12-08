@@ -32,7 +32,7 @@
 
 import { cache } from "react"
 
-import { bandsintownArtistId, links } from "@/lib/site"
+import { bandsintownArtistId, links, withUtm } from "@/lib/site"
 
 const API_BASE = "https://rest.bandsintown.com"
 
@@ -253,8 +253,9 @@ const manualShows: LiveShow[] = [
     date: "Jan 30",
     city: "Guelph, ON",
     venue: "Sonic Hall",
-    // Tixr preview link is broken until on-sale — show "Coming soon" until then.
-    href: null,
+    href: withUtm(
+      "https://www.tixr.com/groups/sonicunyon/events/sam-drysdale-216792",
+    ),
     datetime: "2027-01-30",
     endsAt: null,
     address: {
