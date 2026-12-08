@@ -244,8 +244,8 @@ const toLiveShow = (event: BandsintownEvent): LiveShow | null => {
 
 /*
   Dates not yet (or not ever) in Bandsintown — e.g. a newly announced Tixr
-  on-sale. Merged into `getLiveShows` below and deduplicated against the
-  Bandsintown feed by date + city so adding it there later won't double-render.
+  on-sale. Merged into `getLiveShows` below; on a date + city clash with the
+  Bandsintown feed the manual entry is kept.
 */
 const manualShows: LiveShow[] = [
   {
@@ -268,17 +268,25 @@ const manualShows: LiveShow[] = [
   },
 ]
 
+/*
+  Match on date + bare city name, not the display string: Bandsintown formats
+  the same show as "Guelph, Canada" where the manual entry says "Guelph, ON".
+*/
+const showKey = (show: LiveShow) =>
+  `${show.date}|${show.address?.city ?? show.city.split(",")[0]}`
+    .trim()
+    .toLowerCase()
+
+/*
+  Manual entries win on a clash — they're curated (chosen ticket link, tidy
+  region) — so a show can be added to Bandsintown without double-rendering.
+*/
 const mergeShows = (bandsintownShows: LiveShow[]): LiveShow[] => {
-  const seen = new Set(
-    bandsintownShows.map(
-      (show) => `${show.date.toLowerCase()}|${show.city.toLowerCase()}`,
-    ),
+  const manualKeys = new Set(manualShows.map(showKey))
+  const extra = bandsintownShows.filter(
+    (show) => !manualKeys.has(showKey(show)),
   )
-  const extra = manualShows.filter(
-    (show) =>
-      !seen.has(`${show.date.toLowerCase()}|${show.city.toLowerCase()}`),
-  )
-  return [...bandsintownShows, ...extra].sort((a, b) =>
+  return [...extra, ...manualShows].sort((a, b) =>
     (a.datetime ?? "").localeCompare(b.datetime ?? ""),
   )
 }
